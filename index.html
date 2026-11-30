@@ -47,7 +47,7 @@
 <body class="bg-nook-bg text-nook-text font-sans antialiased min-h-screen flex flex-col selection:bg-nook-accent selection:text-nook-bg">
 
   <!-- ================= 頂部導覽列 (Header) ================= -->
-  <header class="border-b border-nook-border bg-nook-bg/80 backdrop-blur-md sticky top-0 z-30">
+  <header class="border-b border-nook-border bg-nook-bg/85 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-lg bg-nook-accent/15 border border-nook-accent/40 flex items-center justify-center text-nook-accent">
@@ -59,16 +59,25 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-6 text-sm">
+      <div class="flex items-center gap-3 sm:gap-5 text-sm">
         <div class="hidden md:flex items-center gap-2 text-nook-muted">
           <i data-lucide="calendar" class="w-4 h-4"></i>
-          <span id="current-date">2026.10.19</span>
+          <span id="current-date">2026.11.30</span>
         </div>
-        <div class="flex items-center gap-2 bg-nook-card px-3.5 py-1.5 rounded-full border border-nook-border">
+
+        <!-- 今日專注按鈕（點擊展開近 7 天紀錄） -->
+        <button type="button" id="btn-open-stats" title="查看近 7 天專注紀錄"
+          class="flex items-center gap-2 bg-nook-card hover:bg-nook-border/60 px-3.5 py-1.5 rounded-full border border-nook-border transition cursor-pointer">
           <i data-lucide="flame" class="w-4 h-4 text-nook-accent"></i>
-          <span class="text-xs text-nook-muted">今日專注：</span>
-          <span id="focus-stats" class="font-medium text-nook-accent">0 mins</span>
-        </div>
+          <span class="text-xs text-nook-muted hidden sm:inline">今日專注：</span>
+          <span id="focus-stats" class="font-medium text-nook-accent text-xs sm:text-sm">0 mins</span>
+        </button>
+
+        <!-- 設定與備份按鈕 -->
+        <button type="button" id="btn-open-settings" title="資料備份與快捷鍵設定"
+          class="p-2 rounded-lg bg-nook-card hover:bg-nook-border/60 border border-nook-border text-nook-muted hover:text-nook-text transition cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
   </header>
@@ -78,19 +87,69 @@
 
     <!-- 【左側 7 欄】核心：專注讀書台 (Focus Desk) -->
     <section class="lg:col-span-7 flex flex-col gap-6">
-      
+
+      <!-- 專注完成後的輕量閱讀復盤提示卡（預設隱藏） -->
+      <div id="reflection-banner" class="hidden bg-nook-card border border-nook-accent/40 rounded-2xl p-4 animate-fade-in">
+        <div class="flex items-start justify-between gap-3 mb-2.5">
+          <p class="text-xs text-nook-text leading-relaxed">
+            <span class="text-nook-accent font-medium">✦ 專注完成</span> — 剛才投入了
+            <span id="reflection-mins" class="text-nook-accent font-semibold">25</span> 分鐘在
+            《<span id="reflection-book-title" class="font-serif font-medium"></span>》，要順手記下一句想法嗎？
+          </p>
+          <button type="button" id="btn-reflection-close" class="text-nook-muted hover:text-nook-text cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form id="reflection-form" class="flex gap-2">
+          <input type="text" id="reflection-input" placeholder="記下剛剛最有感的一段話或思緒..."
+            class="flex-1 bg-nook-bg border border-nook-border rounded-xl px-3.5 py-2 text-xs text-nook-text placeholder-nook-muted focus:outline-none focus:border-nook-accent">
+          <button type="submit" class="bg-nook-accent hover:bg-nook-accent/90 text-nook-bg px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer shrink-0">
+            收進書頁
+          </button>
+        </form>
+      </div>
+
       <!-- 上半部：番茄鐘 + 環境白噪音 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
+
         <!-- 卡片 1：番茄鐘計時器 -->
         <div class="bg-nook-card border border-nook-border rounded-2xl p-6 flex flex-col items-center justify-between relative overflow-hidden">
-          <div class="flex gap-1 bg-nook-bg p-1 rounded-xl border border-nook-border w-full justify-between text-xs mb-4">
-            <button type="button" data-mode="focus" data-minutes="25" class="timer-tab active flex-1 py-1.5 rounded-lg font-medium bg-nook-card text-nook-accent shadow-sm transition cursor-pointer">專注 25m</button>
-            <button type="button" data-mode="short" data-minutes="5" class="timer-tab flex-1 py-1.5 rounded-lg text-nook-muted hover:text-nook-text transition cursor-pointer">短休 5m</button>
-            <button type="button" data-mode="long" data-minutes="15" class="timer-tab flex-1 py-1.5 rounded-lg text-nook-muted hover:text-nook-text transition cursor-pointer">長休 15m</button>
+          <!-- 模式切換列 + 自訂時長按鈕 -->
+          <div class="flex items-center gap-2 w-full mb-3">
+            <div class="flex gap-1 bg-nook-bg p-1 rounded-xl border border-nook-border flex-1 justify-between text-xs">
+              <button type="button" data-mode="focus" class="timer-tab active flex-1 py-1.5 rounded-lg font-medium bg-nook-card text-nook-accent shadow-sm transition cursor-pointer">專注</button>
+              <button type="button" data-mode="short" class="timer-tab flex-1 py-1.5 rounded-lg text-nook-muted hover:text-nook-text transition cursor-pointer">短休</button>
+              <button type="button" data-mode="long" class="timer-tab flex-1 py-1.5 rounded-lg text-nook-muted hover:text-nook-text transition cursor-pointer">長休</button>
+            </div>
+            <button type="button" id="btn-timer-config" title="自訂番茄鐘時長"
+              class="p-2 rounded-xl bg-nook-bg border border-nook-border text-nook-muted hover:text-nook-accent transition cursor-pointer">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
 
-          <div class="relative w-44 h-44 flex items-center justify-center my-2">
+          <!-- 內嵌自訂時長面板（預設隱藏） -->
+          <div id="timer-config-panel" class="hidden w-full bg-nook-bg border border-nook-border rounded-xl p-3 mb-3 text-xs animate-fade-in">
+            <div class="grid grid-cols-3 gap-2 mb-2.5">
+              <label class="block">
+                <span class="text-nook-muted block mb-1">專注 (分)</span>
+                <input type="number" id="cfg-focus" min="1" max="120" value="25" class="w-full bg-nook-card border border-nook-border rounded-lg px-2 py-1 text-nook-text text-center focus:outline-none focus:border-nook-accent">
+              </label>
+              <label class="block">
+                <span class="text-nook-muted block mb-1">短休 (分)</span>
+                <input type="number" id="cfg-short" min="1" max="60" value="5" class="w-full bg-nook-card border border-nook-border rounded-lg px-2 py-1 text-nook-text text-center focus:outline-none focus:border-nook-accent">
+              </label>
+              <label class="block">
+                <span class="text-nook-muted block mb-1">長休 (分)</span>
+                <input type="number" id="cfg-long" min="1" max="90" value="15" class="w-full bg-nook-card border border-nook-border rounded-lg px-2 py-1 text-nook-text text-center focus:outline-none focus:border-nook-accent">
+              </label>
+            </div>
+            <button type="button" id="btn-save-timer-cfg" class="w-full bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 py-1.5 rounded-lg font-medium transition cursor-pointer">
+              套用時長設定
+            </button>
+          </div>
+
+          <!-- 圓形進度條 -->
+          <div class="relative w-40 h-40 flex items-center justify-center my-1">
             <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
               <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="4" fill="transparent" class="text-nook-border" />
               <circle id="timer-progress" cx="50" cy="50" r="44" stroke="currentColor" stroke-width="4" fill="transparent"
@@ -98,13 +157,27 @@
                 class="text-nook-accent transition-all duration-300" />
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span id="timer-display" class="text-4xl font-semibold tracking-wider font-mono">25:00</span>
+              <span id="timer-display" class="text-3xl font-semibold tracking-wider font-mono">25:00</span>
               <span id="timer-status" class="text-xs text-nook-muted mt-1 font-serif">準備開始專注</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-3 w-full mt-4">
-            <button type="button" id="btn-timer-toggle" class="flex-1 bg-nook-accent hover:bg-nook-accent/90 text-nook-bg font-medium py-2.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-nook-accent/10 cursor-pointer">
+          <!-- 專注綁定（書籍 / 待辦）與自動關門開關 -->
+          <div class="w-full space-y-2 mt-3">
+            <select id="session-binding" aria-label="本次專注綁定項目"
+              class="w-full bg-nook-bg border border-nook-border rounded-xl px-3 py-2 text-xs text-nook-text focus:outline-none focus:border-nook-accent cursor-pointer">
+              <option value="">自由專注（不綁定項目）</option>
+            </select>
+
+            <label class="flex items-center justify-between text-[11px] text-nook-muted px-1 cursor-pointer select-none">
+              <span>專注開始時自動闔上書櫃門</span>
+              <input type="checkbox" id="chk-auto-door" checked class="w-3.5 h-3.5 accent-[#D4A373] rounded cursor-pointer">
+            </label>
+          </div>
+
+          <!-- 控制按鈕 -->
+          <div class="flex items-center gap-3 w-full mt-3">
+            <button type="button" id="btn-timer-toggle" class="flex-1 bg-nook-accent hover:bg-nook-accent/90 text-nook-bg font-medium py-2.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-nook-accent/10 cursor-pointer text-sm">
               <span>▶ 開始專注</span>
             </button>
             <button type="button" id="btn-timer-reset" class="p-2.5 rounded-xl bg-nook-bg border border-nook-border text-nook-muted hover:text-nook-text transition cursor-pointer" title="重置計時器">
@@ -115,12 +188,17 @@
 
         <!-- 卡片 2：環境白噪音混音器 -->
         <div class="bg-nook-card border border-nook-border rounded-2xl p-6 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <i data-lucide="headphones" class="w-4 h-4 text-nook-accent"></i>
-              <h2 class="font-serif font-semibold text-base">環境白噪音</h2>
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="headphones" class="w-4 h-4 text-nook-accent"></i>
+                <h2 class="font-serif font-semibold text-base">環境白噪音</h2>
+              </div>
+              <button type="button" id="btn-mute-all" class="text-xs text-nook-muted hover:text-nook-accent transition cursor-pointer">全部靜音</button>
             </div>
-            <button type="button" id="btn-mute-all" class="text-xs text-nook-muted hover:text-nook-accent transition cursor-pointer">全部靜音</button>
+
+            <!-- 一鍵情境預設組 -->
+            <div id="sound-presets" class="flex flex-wrap gap-1.5 mb-5"></div>
           </div>
 
           <div id="sound-mixer-list" class="flex flex-col gap-4 my-auto"></div>
@@ -155,9 +233,9 @@
     <!-- 【右側 5 欄】副核心：個人數位書架 (Personal Bookshelf) -->
     <section class="lg:col-span-5 flex flex-col">
       <div class="bg-nook-card border border-nook-border rounded-2xl p-6 flex-1 flex flex-col justify-between relative overflow-hidden">
-        
+
         <div>
-          <!-- 書架標題與「開關櫃門 / 新增書籍」按鈕 -->
+          <!-- 書架標題與按鈕 -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-2">
               <i data-lucide="library" class="w-5 h-5 text-nook-accent"></i>
@@ -165,11 +243,9 @@
             </div>
 
             <div class="flex items-center gap-2">
-              <!-- 開關書櫃門按鈕 (預設顯示打開) -->
-              <button type="button" id="btn-toggle-door" class="text-xs bg-nook-bg hover:bg-nook-border border border-nook-accent/50 text-nook-accent px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer" title="點擊切換書櫃門開關">
+              <button type="button" id="btn-toggle-door" class="text-xs bg-nook-bg hover:bg-nook-border border border-nook-accent/50 text-nook-accent px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer" title="快捷鍵：D">
                 <span id="door-btn-text">🔓 打開書櫃門</span>
               </button>
-              <!-- 放上一本書按鈕 -->
               <button type="button" id="btn-open-add-book" class="text-xs bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 px-3 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer">
                 <span>＋ 放上一本書</span>
               </button>
@@ -177,11 +253,26 @@
           </div>
 
           <!-- 狀態篩選 Tabs -->
-          <div class="flex gap-2 border-b border-nook-border pb-3 mb-6 text-xs">
+          <div class="flex flex-wrap gap-1.5 border-b border-nook-border pb-3 mb-3 text-xs">
             <button type="button" data-filter="all" class="shelf-tab active px-3 py-1 rounded-full bg-nook-accent text-nook-bg font-medium transition cursor-pointer">全部館藏</button>
             <button type="button" data-filter="reading" class="shelf-tab px-3 py-1 rounded-full text-nook-muted hover:text-nook-text transition cursor-pointer">閱讀中</button>
             <button type="button" data-filter="read" class="shelf-tab px-3 py-1 rounded-full text-nook-muted hover:text-nook-text transition cursor-pointer">已讀完</button>
             <button type="button" data-filter="wishlist" class="shelf-tab px-3 py-1 rounded-full text-nook-muted hover:text-nook-text transition cursor-pointer">想看清單</button>
+          </div>
+
+          <!-- 搜尋與排序列 -->
+          <div class="flex items-center gap-2 mb-4">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-nook-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="book-search" placeholder="搜尋書名或作者..."
+                class="w-full bg-nook-bg border border-nook-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-nook-text placeholder-nook-muted focus:outline-none focus:border-nook-accent">
+            </div>
+            <select id="book-sort" aria-label="排序方式"
+              class="bg-nook-bg border border-nook-border rounded-lg px-2.5 py-1.5 text-xs text-nook-muted focus:outline-none focus:border-nook-accent cursor-pointer">
+              <option value="updated">最近更新</option>
+              <option value="focus">專注最久</option>
+              <option value="title">書名排序</option>
+            </select>
           </div>
 
           <!-- 書櫃主體外框 (包裹書架與雙開木門) -->
@@ -189,17 +280,19 @@
             <!-- 視覺化書櫃區 -->
             <div id="bookshelf-container" class="space-y-8"></div>
 
-            <!-- 書櫃雙開木門 (加上 is-closed 讓初始畫面直接維持闔上) -->
+            <!-- 書櫃雙開木門 -->
             <div id="cabinet-doors" class="cabinet-doors-wrapper is-closed" title="點擊門板即可打開書櫃">
-              <!-- 左扇門 -->
               <div class="cabinet-door door-left">
                 <div class="door-panel"></div>
                 <div class="door-handle"></div>
               </div>
-              <!-- 右扇門 -->
               <div class="cabinet-door door-right">
                 <div class="door-panel"></div>
                 <div class="door-handle"></div>
+              </div>
+              <div class="cabinet-closed-badge pointer-events-none">
+                <p class="font-serif text-sm text-nook-accent mb-1">書櫃已闔上</p>
+                <p class="text-[11px] text-nook-muted">點擊木門或按 D 推開書架</p>
               </div>
             </div>
           </div>
@@ -210,7 +303,7 @@
           <span id="shelf-summary">目前共有 0 本書在架上</span>
           <span class="flex items-center gap-1">
             <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-nook-accent"></i>
-            點擊書背可檢視或編輯
+            點擊書背可檢視或記筆記
           </span>
         </div>
 
@@ -219,86 +312,84 @@
 
   </main>
 
-  <!-- ================= 底部：空間小簡介 (雙欄情境導覽) ================= -->
+  <!-- ================= 底部：空間小簡介 ================= -->
   <footer class="border-t border-nook-border bg-nook-card/40 mt-8">
-    <div class="max-w-7xl mx-auto px-6 py-8">
-      <!-- 空間核心引言 -->
-      <div class="mb-6">
-        <h3 class="font-serif text-sm font-semibold text-nook-accent flex items-center gap-2 mb-1.5">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span>關於 Nook & Focus — 夜晚專屬的靜謐一隅</span>
-        </h3>
-        <p class="text-xs text-nook-muted leading-relaxed">
-          夜晚的時間總是特別珍貴，有時需要沉下心把待辦的事情做完，有時則只想翻幾頁書、讓思緒慢下來。這裡將兩種日常溫柔地收進同一個畫面裡——在忙碌與閱讀之間，留給自己一方不被打擾的數位書房。
-        </p>
+    <div class="max-w-7xl mx-auto px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-nook-muted">
+      <div>
+        <p class="font-serif text-nook-accent font-medium mb-1">Nook & Focus — 夜晚專屬的靜謐一隅</p>
+        <p>專注時闔上書櫃門減少干擾，休息時推開木門記錄片刻閱讀隨筆。</p>
       </div>
-
-      <!-- 左右雙欄介紹 (呼應上方主區塊) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-        
-        <!-- 左側介紹 (對應上方 7 欄：專注與待辦) -->
-        <div class="lg:col-span-7 bg-nook-card/80 border border-nook-border rounded-xl p-5 flex flex-col justify-center">
-          <p class="font-serif font-medium text-nook-text text-sm mb-1.5 flex items-center gap-2">
-            <span class="text-nook-accent">🕯️</span>
-            <span>左側｜專注讀書台與日常待辦</span>
-          </p>
-          <p class="text-nook-muted leading-relaxed">
-            當夜晚需要處理正事、寫作業或推進目標時，可以在這裡列下今日的待辦事項，挑一首喜歡的環境白噪音（微雨、柴火或咖啡館），並啟動番茄鐘。在倒數的節奏裡，安靜且踏實地把眼前的事一件件完成。
-          </p>
-        </div>
-
-        <!-- 右側介紹 (對應上方 5 欄：私人書櫃) -->
-        <div class="lg:col-span-5 bg-nook-card/80 border border-nook-border rounded-xl p-5 flex flex-col justify-center">
-          <p class="font-serif font-medium text-nook-text text-sm mb-1.5 flex items-center gap-2">
-            <span class="text-nook-accent">🚪</span>
-            <span>右側｜可闔上的私人慢活書架</span>
-          </p>
-          <p class="text-nook-muted leading-relaxed">
-            需要專心做事時，書櫃門會預設輕輕闔上，替你收起多餘的視覺干擾；當忙完一段落、或是某個瞬間突然想翻翻書時，只需輕點木門將它推開，就能隨時瀏覽想看的書單，或為近期讀完的作品寫下片刻隨筆。
-          </p>
-        </div>
-
+      <div class="flex flex-wrap items-center gap-3 text-[11px]">
+        <span><kbd class="kbd-key">Space</kbd> 計時</span>
+        <span><kbd class="kbd-key">M</kbd> 靜音</span>
+        <span><kbd class="kbd-key">D</kbd> 書櫃門</span>
+        <span><kbd class="kbd-key">Esc</kbd> 關閉視窗</span>
       </div>
     </div>
   </footer>
 
-  <!-- ================= 視窗 1：書籍詳情彈出視窗 (Book Detail Modal) ================= -->
+  <!-- ================= 視窗 1：書籍詳情與時間戳札記 (Book Detail Modal) ================= -->
   <div id="book-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-nook-card border border-nook-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-fade-in">
+    <div class="bg-nook-card border border-nook-border rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col p-6 shadow-2xl relative animate-fade-in">
       <button type="button" id="btn-close-modal" class="absolute top-5 right-5 text-nook-muted hover:text-nook-text transition cursor-pointer">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <div class="flex items-start gap-4 mb-5">
+      <div class="flex items-start gap-4 mb-4">
         <div id="modal-book-cover" class="w-16 h-24 rounded-md shadow-md flex items-center justify-center p-2 text-center font-serif text-xs font-semibold text-white/90 shrink-0 border-l-4 border-white/20"></div>
         <div class="pr-6">
-          <span id="modal-book-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-nook-accent/20 text-nook-accent font-medium">已讀完</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="modal-book-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-nook-accent/20 text-nook-accent font-medium">已讀完</span>
+            <span id="modal-book-focus" class="text-[11px] text-nook-muted flex items-center gap-1">
+              <i data-lucide="clock" class="w-3 h-3 text-nook-accent"></i>
+              已專注 0 mins
+            </span>
+          </div>
           <h3 id="modal-book-title" class="font-serif text-xl font-bold mt-1.5">書名</h3>
           <p id="modal-book-author" class="text-xs text-nook-muted mt-0.5">作者</p>
         </div>
       </div>
 
-      <div class="space-y-4 text-sm">
-        <div class="bg-nook-bg p-4 rounded-xl border border-nook-border">
-          <p class="text-xs text-nook-muted mb-1.5">個人閱讀筆記與短評</p>
-          <p id="modal-book-note" class="text-nook-text/90 leading-relaxed text-sm whitespace-pre-line"></p>
+      <div class="space-y-4 text-sm overflow-y-auto pr-1 flex-1">
+        <!-- 總心得 -->
+        <div class="bg-nook-bg p-3.5 rounded-xl border border-nook-border">
+          <p class="text-xs text-nook-muted mb-1">書籍簡介與總心得</p>
+          <p id="modal-book-note" class="text-nook-text/90 leading-relaxed text-xs whitespace-pre-line"></p>
         </div>
 
-        <!-- 底部按鈕：左側編輯書籍、右側移除書籍 -->
-        <div class="flex items-center justify-between pt-2 border-t border-nook-border">
-          <button type="button" id="btn-edit-book" class="text-xs bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
-            <span>✏️ 編輯書籍資訊 / 狀態</span>
-          </button>
+        <!-- 時間戳閱讀札記 -->
+        <div>
+          <p class="text-xs text-nook-muted mb-2">閱讀札記與摘錄</p>
+          <form id="quick-note-form" class="flex gap-2 mb-3">
+            <input type="text" id="quick-note-input" placeholder="新增一條帶日期的閱讀摘錄..."
+              class="flex-1 bg-nook-bg border border-nook-border rounded-xl px-3 py-2 text-xs text-nook-text placeholder-nook-muted focus:outline-none focus:border-nook-accent">
+            <button type="submit" class="bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer shrink-0">
+              新增
+            </button>
+          </form>
+          <ul id="modal-notes-list" class="space-y-2"></ul>
+        </div>
+      </div>
 
-          <button type="button" id="btn-delete-book" class="text-xs text-nook-muted hover:text-red-400 flex items-center gap-1 transition cursor-pointer">
-            <span>🗑️ 移除書籍</span>
+      <!-- 底部按鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-nook-border">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-edit-book" class="text-xs bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 px-3 py-1.5 rounded-lg transition cursor-pointer">
+            ✏️ 編輯資訊
+          </button>
+          <button type="button" id="btn-export-book-md" class="text-xs bg-nook-bg hover:bg-nook-border text-nook-muted hover:text-nook-text border border-nook-border px-3 py-1.5 rounded-lg transition cursor-pointer">
+            匯出 MD
           </button>
         </div>
+
+        <button type="button" id="btn-delete-book" class="text-xs text-nook-muted hover:text-red-400 transition cursor-pointer">
+          🗑️ 移除書籍
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 視窗 2：新增 / 編輯書籍彈出視窗 (Add / Edit Book Modal) ================= -->
+  <!-- ================= 視窗 2：新增 / 編輯書籍 (Add / Edit Book Modal) ================= -->
   <div id="add-book-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-nook-card border border-nook-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-fade-in">
       <button type="button" id="btn-close-add-modal" class="absolute top-5 right-5 text-nook-muted hover:text-nook-text transition cursor-pointer">
@@ -346,7 +437,7 @@
         </div>
 
         <div>
-          <label class="block text-xs text-nook-muted mb-1">閱讀筆記或想看原因</label>
+          <label class="block text-xs text-nook-muted mb-1">書籍簡介或總心得</label>
           <textarea id="input-book-note" rows="3" placeholder="寫下讀後感、喜歡的段落，或是為什麼想讀這本書..."
             class="w-full bg-nook-bg border border-nook-border rounded-xl px-3.5 py-2 text-nook-text focus:outline-none focus:border-nook-accent"></textarea>
         </div>
@@ -358,7 +449,65 @@
     </div>
   </div>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/app.js"></script>
+  <!-- ================= 視窗 3：近 7 天專注紀錄 (7-Day Stats Modal) ================= -->
+  <div id="stats-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-nook-card border border-nook-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-fade-in">
+      <button type="button" id="btn-close-stats" class="absolute top-5 right-5 text-nook-muted hover:text-nook-text transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <h3 class="font-serif text-lg font-semibold text-nook-text mb-1 flex items-center gap-2">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 text-nook-accent"></i>
+        <span>近 7 天專注紀錄</span>
+      </h3>
+      <p class="text-xs text-nook-muted mb-5">
+        本週累計 <span id="stats-week-total" class="text-nook-accent font-medium">0</span> 分鐘 · 今日 <span id="stats-today-total" class="text-nook-text font-medium">0</span> 分鐘
+      </p>
+
+      <div id="stats-chart" class="h-44 flex items-end justify-between gap-2 pt-4 pb-2 px-2 bg-nook-bg border border-nook-border rounded-xl"></div>
+    </div>
+  </div>
+
+  <!-- ================= 視窗 4：資料管理與快捷鍵 (Settings Modal) ================= -->
+  <div id="settings-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-nook-card border border-nook-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-fade-in">
+      <button type="button" id="btn-close-settings" class="absolute top-5 right-5 text-nook-muted hover:text-nook-text transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <h3 class="font-serif text-lg font-semibold text-nook-text mb-4 flex items-center gap-2">
+        <i data-lucide="database" class="w-4 h-4 text-nook-accent"></i>
+        <span>資料管理與匯出</span>
+      </h3>
+
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="btn-export-json" class="bg-nook-bg hover:bg-nook-border border border-nook-border text-nook-text py-2.5 px-3 rounded-xl transition cursor-pointer">
+            匯出 JSON 備份
+          </button>
+          <button type="button" id="btn-import-json" class="bg-nook-bg hover:bg-nook-border border border-nook-border text-nook-text py-2.5 px-3 rounded-xl transition cursor-pointer">
+            匯入 JSON 還原
+          </button>
+          <input type="file" id="input-import-json" accept="application/json,.json" class="hidden">
+        </div>
+
+        <button type="button" id="btn-export-all-md" class="w-full bg-nook-accent/15 hover:bg-nook-accent/25 text-nook-accent border border-nook-accent/30 py-2.5 px-3 rounded-xl font-medium transition cursor-pointer">
+          匯出全部書架筆記為 Markdown (.md)
+        </button>
+
+        <div class="pt-3 border-t border-nook-border flex items-center justify-between gap-2">
+          <button type="button" id="btn-clear-data" class="text-nook-muted hover:text-red-400 transition cursor-pointer">
+            清空書架與待辦
+          </button>
+          <button type="button" id="btn-restore-seed" class="text-nook-muted hover:text-nook-accent transition cursor-pointer">
+            還原範例書架
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原生 ES Modules 進入點（需透過本機伺服器或 GitHub Pages 開啟） -->
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
